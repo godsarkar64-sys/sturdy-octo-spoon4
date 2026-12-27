@@ -1,0 +1,40 @@
+name: Build AutoGLB Studio Windows EXE
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build-exe:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Auto-unzip AutoGLB_Studio_Windows_EXE.zip (if uploaded without extracting)
+        shell: pwsh
+        run: |
+          if ((Test-Path "AutoGLB_Studio_Windows_EXE.zip") -and (-not (Test-Path "auto_glb_tool.py"))) {
+            Write-Host "Extracting AutoGLB_Studio_Windows_EXE.zip..."
+            Expand-Archive -Path "AutoGLB_Studio_Windows_EXE.zip" -DestinationPath "." -Force
+          }
+          dir
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+
+      - name: Build Windows EXE with Logo
+        run: pyinstaller --onefile --name "AutoGLB-Studio" --icon "app_icon.ico" auto_glb_tool.py
+
+      - name: Upload EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoGLB-Studio-Windows-EXE
+          path: dist/AutoGLB-Studio.exe
